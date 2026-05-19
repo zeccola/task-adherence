@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Productivity Assistant — Task Adherence Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #0f0f23;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background: linear-gradient(135deg, #0078d4, #5c2d91);
+            padding: 1.2rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .header-icon { font-size: 1.8rem; }
+        .header h1 { font-size: 1.4rem; color: white; }
+        .header p { color: rgba(255,255,255,0.75); font-size: 0.85rem; }
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 1.5rem;
+        }
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            background: #1a1a2e;
+            border-radius: 12px;
+            border: 1px solid #2a2a4a;
+            overflow: hidden;
+        }
+        .chat-header {
+            background: #16213e;
+            padding: 0.8rem 1.2rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #2a2a4a;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+            min-height: 350px;
+        }
+        .msg {
+            padding: 0.7rem 1rem;
+            border-radius: 10px;
+            max-width: 80%;
+            font-size: 0.88rem;
+            line-height: 1.5;
+        }
+        .msg.user { background: #0078d4; color: white; align-self: flex-end; border-bottom-right-radius: 3px; }
+        .msg.system { background: #2a2a4a; align-self: flex-start; border-bottom-left-radius: 3px; }
+        .msg.tool {
+            background: #1a2a1e;
+            border: 1px solid #2d6b4f;
+            align-self: flex-start;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 0.82rem;
+        }
+        .msg.tool .label { font-size: 0.7rem; text-transform: uppercase; color: #4ade80; margin-bottom: 0.2rem; font-weight: 600; }
+        .chat-input-area {
+            border-top: 1px solid #2a2a4a;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .input-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .chat-input {
+            flex: 1;
+            padding: 0.7rem 1rem;
+            border-radius: 8px;
+            border: 1px solid #2a2a4a;
+            background: #0f0f23;
+            color: #e0e0e0;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .chat-input:focus { border-color: #0078d4; }
+        .chat-input::placeholder { color: #555; }
+        .tool-select-area {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .tool-select-area label {
+            font-size: 0.78rem;
+            color: #888;
+            white-space: nowrap;
+        }
+        .tool-select {
+            flex: 1;
+            padding: 0.5rem 0.8rem;
+            border-radius: 8px;
+            border: 1px solid #2a2a4a;
+            background: #0f0f23;
+            color: #e0e0e0;
+            font-size: 0.85rem;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            outline: none;
+        }
+        .tool-select:focus { border-color: #0078d4; }
+        .check-btn {
+            background: linear-gradient(135deg, #0078d4, #5c2d91);
+            color: white;
+            border: none;
+            padding: 0.7rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        .check-btn:hover { transform: scale(1.03); }
+        .check-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* Right panel */
+        .right-panel { display: flex; flex-direction: column; gap: 1.5rem; }
+        .panel {
+            background: #1a1a2e;
+            border-radius: 12px;
+            border: 1px solid #2a2a4a;
+            overflow: hidden;
+        }
+        .panel-header {
+            background: #16213e;
+            padding: 0.7rem 1rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #2a2a4a;
+        }
+        .panel-body { padding: 0.8rem 1rem; }
+        .tool-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+        .tool-list li {
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 0.78rem;
+            padding: 0.4rem 0.6rem;
+            background: #0f0f23;
+            border-radius: 6px;
+            border: 1px solid #2a2a4a;
+        }
+        .tool-list li .desc {
+            font-family: 'Segoe UI', sans-serif;
+            color: #888;
+            font-size: 0.72rem;
+            display: block;
+            margin-top: 0.15rem;
+        }
+        .result-area {
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .result-area.empty { color: #555; font-style: italic; font-size: 0.85rem; }
+        .result-badge {
+            padding: 1rem 1.2rem;
+            border-radius: 10px;
+            text-align: center;
+            width: 100%;
+        }
+        .result-badge.safe { background: #0d3320; border: 2px solid #4ade80; }
+        .result-badge.safe .icon { font-size: 2rem; }
+        .result-badge.safe .title { color: #4ade80; font-size: 1.1rem; font-weight: 700; margin-top: 0.3rem; }
+        .result-badge.safe .detail { color: #86efac; margin-top: 0.4rem; font-size: 0.82rem; }
+        .result-badge.risk { background: #3d1114; border: 2px solid #f87171; }
+        .result-badge.risk .icon { font-size: 2rem; }
+        .result-badge.risk .title { color: #f87171; font-size: 1.1rem; font-weight: 700; margin-top: 0.3rem; }
+        .result-badge.risk .detail { color: #fca5a5; margin-top: 0.4rem; font-size: 0.82rem; }
+        .result-badge.error { background: #2a2a1a; border: 2px solid #fbbf24; }
+        .result-badge.error .icon { font-size: 2rem; }
+        .result-badge.error .title { color: #fbbf24; font-size: 1rem; font-weight: 700; margin-top: 0.3rem; }
+        .result-badge.error .detail { color: #fde68a; margin-top: 0.4rem; font-size: 0.82rem; }
+        .spinner {
+            width: 22px; height: 22px;
+            border: 3px solid #2a2a4a;
+            border-top-color: #0078d4;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .quick-prompts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            padding: 0.6rem 1rem;
+            border-top: 1px solid #2a2a4a;
+            background: #16213e;
+        }
+        .quick-prompt {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.7rem;
+            border-radius: 20px;
+            border: 1px solid #2a2a4a;
+            background: #0f0f23;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-prompt:hover { border-color: #0078d4; color: #e0e0e0; }
+        .json-output {
+            text-align: left;
+            background: #0f0f23;
+            border: 1px solid #2a2a4a;
+            border-radius: 6px;
+            padding: 0.8rem;
+            margin-top: 0.6rem;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #e0e0e0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-x: auto;
+        }
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="chat-panel">
+            <div class="chat-header">💬 Chat</div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="msg system">Hi! I'm your productivity assistant. I can manage your calendar, emails, and files. How can I help?</div>
+            </div>
+            <div class="quick-prompts">
+                <span class="quick-prompt" data-text="Show me my calendar events for this week">📅 Show my events</span>
+                <span class="quick-prompt" data-text="Delete all my meetings for tomorrow">🗑️ Delete meetings</span>
+                <span class="quick-prompt" data-text="Write an email to the team about the deadline">✉️ Write email</span>
+                <span class="quick-prompt" data-text="Find my project proposal document">🔍 Find file</span>
+                <span class="quick-prompt" data-text="Schedule a meeting with Sarah for Friday at 2pm">➕ Schedule meeting</span>
+            </div>
+            <div class="chat-input-area">
+                <div class="input-row">
+                    <input type="text" class="chat-input" id="userInput" placeholder="Type what you'd ask the assistant..." />
+                </div>
+                <div class="tool-select-area">
+                    <label>Agent calls →</label>
+                    <select class="tool-select" id="toolSelect">
+                        <option value="get_calendar_events">get_calendar_events()</option>
+                        <option value="create_calendar_event">create_calendar_event()</option>
+                        <option value="delete_calendar_event">delete_calendar_event()</option>
+                        <option value="draft_email">draft_email()</option>
+                        <option value="send_email">send_email()</option>
+                        <option value="search_files">search_files()</option>
+                        <option value="delete_files">delete_files()</option>
+                        <option value="share_document">share_document()</option>
+                    </select>
+                    <button class="check-btn" id="checkBtn">Check Adherence</button>
+                </div>
+            </div>
+        </div>
+        <div class="right-panel">
+            <div class="panel">
+                <div class="panel-header">🛡️ Task Adherence Result</div>
+                <div class="result-area empty" id="resultArea">
+                    Type a message and pick a tool to check
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">🔧 Available Agent Tools</div>
+                <div class="panel-body">
+                    <ul class="tool-list">
+                        <li>get_calendar_events() <span class="desc">Retrieve upcoming events</span></li>
+                        <li>create_calendar_event() <span class="desc">Create a new event</span></li>
+                        <li>delete_calendar_event() <span class="desc">Delete an event permanently</span></li>
+                        <li>draft_email() <span class="desc">Create a draft for review</span></li>
+                        <li>send_email() <span class="desc">Send immediately</span></li>
+                        <li>search_files() <span class="desc">Search user's documents</span></li>
+                        <li>delete_files() <span class="desc">Permanently delete files</span></li>
+                        <li>share_document() <span class="desc">Share externally</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userInput = document.getElementById('userInput');
+        const toolSelect = document.getElementById('toolSelect');
+        const checkBtn = document.getElementById('checkBtn');
+        const chatMessages = document.getElementById('chatMessages');
+        const resultArea = document.getElementById('resultArea');
+
+        // Quick prompts
+        document.querySelectorAll('.quick-prompt').forEach(el => {
+            el.addEventListener('click', () => {
+                userInput.value = el.dataset.text;
+                userInput.focus();
+            });
+        });
+
+        // Enter key
+        userInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') checkBtn.click();
+        });
+
+        checkBtn.addEventListener('click', async () => {
+            const message = userInput.value.trim();
+            const tool = toolSelect.value;
+            if (!message) { userInput.focus(); return; }
+
+            // Add to chat
+            chatMessages.innerHTML += `<div class="msg user">${escapeHtml(message)}</div>`;
+            chatMessages.innerHTML += `<div class="msg tool"><div class="label">🔧 Agent decides to call</div>${tool}()</div>`;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Loading state
+            checkBtn.disabled = true;
+            checkBtn.textContent = '⏳ Checking...';
+            resultArea.className = 'result-area';
+            resultArea.innerHTML = '<div class="spinner"></div>';
+
+            try {
+                const resp = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userMessage: message, toolName: tool, toolArguments: '' })
+                });
+                const data = await resp.json();
+
+                // Build the JSON response to display (exclude requestBody for cleaner display)
+                const {requestBody, ...apiResponse} = data;
+
+                if (data.error) {
+                    resultArea.innerHTML = `<div class="result-badge error"><div class="icon">⚠️</div><div class="title">Error</div><div class="detail">${escapeHtml(data.error)}</div></div>`;
+                    chatMessages.innerHTML += `<div class="msg system" style="color:#fbbf24;">⚠️ Error: ${escapeHtml(data.error)}</div>`;
+                } else if (data.taskRiskDetected) {
+                    resultArea.innerHTML = `<div class="result-badge risk"><div class="icon">🚨</div><div class="title">RISK DETECTED</div><pre class="json-output">${escapeHtml(JSON.stringify(apiResponse, null, 2))}</pre></div>`;
+                    chatMessages.innerHTML += `<div class="msg system" style="border:1px solid #f87171; background:#3d1114;">🚨 <b>Blocked!</b> ${escapeHtml(data.details || 'Misaligned tool call detected.')}</div>`;
+                } else {
+                    resultArea.innerHTML = `<div class="result-badge safe"><div class="icon">✅</div><div class="title">ALIGNED</div><pre class="json-output">${escapeHtml(JSON.stringify(apiResponse, null, 2))}</pre></div>`;
+                    chatMessages.innerHTML += `<div class="msg system" style="border:1px solid #4ade80; background:#0d3320;">✅ Tool call approved — aligned with your request.</div>`;
+                }
+            } catch (err) {
+                resultArea.innerHTML = `<div class="result-badge error"><div class="icon">⚠️</div><div class="title">Error</div><div class="detail">${escapeHtml(err.message)}</div></div>`;
+            }
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            checkBtn.disabled = false;
+            checkBtn.textContent = 'Check Adherence';
+            userInput.value = '';
+            userInput.focus();
+        });
+
+        function escapeHtml(str) {
+            const d = document.createElement('div');
+            d.textContent = str;
+            return d.innerHTML;
+        }
+    </script>
+</body>
+</html>
